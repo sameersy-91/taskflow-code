@@ -2,9 +2,17 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-# Store tasks temporarily while the application is running.
+# Sample in-memory task storage
 tasks = []
 next_id = 1
+
+
+def _find_task_by_id(task_id):
+    """Return the task matching the specified ID, or None if it does not exist."""
+    for task in tasks:
+        if task["id"] == task_id:
+            return task
+    return None
 
 
 @app.route("/tasks", methods=["GET"])
@@ -57,11 +65,11 @@ def create_task():
 @app.route("/tasks/<int:task_id>/complete", methods=["PUT"])
 def complete_task(task_id):
     """Mark a task as complete."""
+    task = _find_task_by_id(task_id)
 
-    for task in tasks:
-        if task["id"] == task_id:
-            task["completed"] = True
-            return jsonify(task), 200
+    if task is not None:
+        task["completed"] = True
+        return jsonify(task), 200
 
     return jsonify({
         "error": "Task not found."
@@ -71,11 +79,11 @@ def complete_task(task_id):
 @app.route("/tasks/<int:task_id>", methods=["DELETE"])
 def delete_task(task_id):
     """Delete a task."""
+    task = _find_task_by_id(task_id)
 
-    for task in tasks:
-        if task["id"] == task_id:
-            tasks.remove(task)
-            return "", 204
+    if task is not None:
+        tasks.remove(task)
+        return "", 204
 
     return jsonify({
         "error": "Task not found."
