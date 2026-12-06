@@ -2,15 +2,16 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-# Store tasks temporarily while the application is running.
+# Sample in-memory task storage
 tasks = []
 next_id = 1
 
 
 @app.route("/tasks", methods=["GET"])
 def get_tasks():
-    """Return all tasks, optionally filtered by priority."""
+    """Return all tasks, optionally filtered by priority and completion status."""
     priority = request.args.get("priority")
+    completed = request.args.get("completed")
 
     if priority is not None:
         allowed_priorities = {"low", "medium", "high"}
@@ -19,13 +20,28 @@ def get_tasks():
                 "error": "Invalid priority. Use low, medium, or high."
             }), 400
 
+    if completed is not None:
+        if completed not in {"true", "false"}:
+            return jsonify({
+                "error": "Invalid completed value. Use true or false."
+            }), 400
+
+    filtered_tasks = tasks
+
+    if priority is not None:
         filtered_tasks = [
-            task for task in tasks
+            task for task in filtered_tasks
             if task["priority"] == priority
         ]
-        return jsonify(filtered_tasks), 200
 
-    return jsonify(tasks), 200
+    if completed is not None:
+        completed_value = completed == "true"
+        filtered_tasks = [
+            task for task in filtered_tasks
+            if task["completed"] is completed_value
+        ]
+
+    return jsonify(filtered_tasks), 200
 
 
 @app.route("/tasks", methods=["POST"])
